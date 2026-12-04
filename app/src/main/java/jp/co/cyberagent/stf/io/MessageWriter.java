@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 public class MessageWriter implements MessageWritable {
     private ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -23,18 +24,24 @@ public class MessageWriter implements MessageWritable {
     }
 
     public void write(final GeneratedMessageLite message) {
-        executor.submit(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    message.writeDelimitedTo(out);
+        try {
+            executor.submit(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        message.writeDelimitedTo(out);
+                    }
+                    catch (IOException e) {
+                        // The socket went away
+                        executor.shutdownNow();
+                    }
                 }
-                catch (IOException e) {
-                    // The socket went away
-                    executor.shutdownNow();
-                }
-            }
-        });
+            });
+        }
+        catch (RejectedExecutionException e) {
+            // The socket went away and the connection is not cleaned up yet. Thrown on,
+            // this would reach the monitor that is broadcasting the message.
+        }
     }
 
     public static class Pool implements MessageWritable {
@@ -49,8 +56,12 @@ public class MessageWriter implements MessageWritable {
         }
 
         public void write(final GeneratedMessageLite message) {
-            for (MessageWriter writer : writers) {
-                writer.write(message);
+            // Iterating a synchronized set needs its lock, or a client connecting or leaving
+            // meanwhile throws ConcurrentModificationException
+            synchronized (writers) {
+                for (MessageWriter writer : writers) {
+                    writer.write(message);
+                }
             }
         }
     }

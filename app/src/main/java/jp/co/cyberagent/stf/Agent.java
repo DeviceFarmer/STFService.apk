@@ -129,10 +129,10 @@ public class Agent extends Thread {
 
         for (String service : services) {
             if (InternalApi.hasService(service)) {
-                System.out.printf("FAIL: %s\n", service);
+                System.out.printf("OK: %s\n", service);
             }
             else {
-                System.out.printf("OK: %s\n", service);
+                System.out.printf("FAIL: %s\n", service);
             }
         }
     }
@@ -231,6 +231,7 @@ public class Agent extends Thread {
 
         @Override
         public void interrupt() {
+            super.interrupt();
             try {
                 clientSocket.close();
             }
@@ -311,7 +312,7 @@ public class Agent extends Thread {
             }
 
             if (request.getMetaKey()) {
-                meta |= meta |= KeyEvent.META_META_LEFT_ON | KeyEvent.META_META_RIGHT_ON;
+                meta |= KeyEvent.META_META_LEFT_ON | KeyEvent.META_META_RIGHT_ON;
             }
 
             if (request.getSymKey()) {
