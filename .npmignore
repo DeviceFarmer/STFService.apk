@@ -7,7 +7,6 @@
 /app/
 /build/
 /CONTRIBUTING.md
-/copy.sh
 /gradle/
 /gradle.properties
 /gradlew
