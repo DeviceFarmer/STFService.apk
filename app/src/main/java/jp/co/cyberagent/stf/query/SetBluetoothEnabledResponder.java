@@ -27,7 +27,6 @@ public class SetBluetoothEnabledResponder extends AbstractResponder {
         Wire.SetBluetoothEnabledRequest request =
                 Wire.SetBluetoothEnabledRequest.parseFrom(envelope.getMessage());
 
-        boolean successful;
         if (android.os.Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR2) {
             // getAdapter() is only available since Android API level 18
             Log.e(TAG, "API level is not sufficient");
@@ -45,20 +44,21 @@ public class SetBluetoothEnabledResponder extends AbstractResponder {
             Log.e(TAG, "BluetoothAdapter is null");
             return buildResponse(envelope, false);
         }
-        int dumpPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT);
-        if (dumpPermission == PackageManager.PERMISSION_GRANTED) {
+        int connectPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT);
+        if (connectPermission == PackageManager.PERMISSION_GRANTED) {
             Log.d(TAG, "Permission granted to change Bluetooth state");
         } else {
             Log.w(TAG, "Permission denied to change Bluetooth state");
         }
             
         try {
-            if (request.getEnabled()) {
-                ba.enable();
-            } else {
-                ba.disable();
+            // False when the change cannot even start, as for an app targeting Android 13 on
+            // Android 13 and later
+            boolean started = request.getEnabled() ? ba.enable() : ba.disable();
+            if (!started) {
+                Log.e(TAG, "Bluetooth refused to change state");
             }
-            return buildResponse(envelope, true);
+            return buildResponse(envelope, started);
         } catch (SecurityException exception) {
             Log.e(TAG, "Failed to set Bluetooth enabled: " + exception.getMessage());
             return buildResponse(envelope, false);
