@@ -19,6 +19,9 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -86,6 +89,7 @@ public class IdentityActivity extends Activity {
 
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         ensureVisibility();
+        keepClearOfSystemBars(layout);
         setContentView(layout);
     }
 
@@ -105,6 +109,21 @@ public class IdentityActivity extends Activity {
         dataView.setTextSize(24f);
         dataView.setText(text);
         return dataView;
+    }
+
+    /**
+     * Android 15 draws apps targeting it edge to edge, which would put the text under the status
+     * bar and the display cutout.
+     */
+    private void keepClearOfSystemBars(View view) {
+        final int padding = view.getPaddingLeft();
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(padding + bars.left, padding + bars.top,
+                    padding + bars.right, padding + bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
     }
 
     private void ensureVisibility() {

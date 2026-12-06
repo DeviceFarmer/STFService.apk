@@ -19,6 +19,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH"/>
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     
   <queries>
@@ -38,7 +39,10 @@
 
         <service android:name=".Service"
             android:directBootAware="true"
-            android:exported="true">
+            android:exported="true"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Remote device control for a device farm: serves STF requests over a local socket for as long as the device is attached"/>
             <intent-filter>
                 <action android:name="jp.co.cyberagent.stf.ACTION_START"/>
                 <action android:name="jp.co.cyberagent.stf.ACTION_STOP"/>
