@@ -275,7 +275,9 @@ public class Service extends android.app.Service {
                     executor.submit(conn);
                 }
             }
-            catch (IOException e) {
+            catch (Throwable e) {
+                // The executor would keep it to itself
+                Log.w(TAG, "Server cannot accept connections any more", e);
             }
             finally {
                 Log.i(TAG, "Server stopping");
@@ -309,6 +311,20 @@ public class Service extends android.app.Service {
                 }
             }
 
+            /**
+             * Ends the read in run(), which then cleans up before it closes the socket, so that the
+             * cleanup cannot undo what the client asks for on its next connection. Closing the
+             * socket from another thread does not end a waiting read.
+             */
+            private void stopReading() {
+                try {
+                    socket.shutdownInput();
+                }
+                catch (IOException e) {
+                    // Closed already
+                }
+            }
+
             @Override
             public void run() {
                 Log.i(TAG, "Connection started");
@@ -319,7 +335,13 @@ public class Service extends android.app.Service {
                 try {
                     MessageReader reader = new MessageReader(socket.getInputStream());
 
-                    writer = new MessageWriter(socket.getOutputStream());
+                    writer = new MessageWriter(socket.getOutputStream(), new MessageWriter.FailureListener() {
+                        @Override
+                        public void onWriteFailure(Throwable e) {
+                            Log.w(TAG, "Unable to write to the connection, ending it", e);
+                            stopReading();
+                        }
+                    });
                     writers.add(writer);
 
                     router = new MessageRouter(writer);
@@ -409,9 +431,11 @@ public class Service extends android.app.Service {
                     e.printStackTrace();
                 }
                 catch (IOException e) {
+                    Log.w(TAG, "Unable to read from the connection", e);
                 }
-                catch (Exception e) {
-                    e.printStackTrace();
+                catch (Throwable e) {
+                    // The executor would keep it to itself
+                    Log.e(TAG, "Connection failed", e);
                 }
                 finally {
                     Log.i(TAG, "Connection stopping");
@@ -513,6 +537,9 @@ public class Service extends android.app.Service {
                 Log.e(TAG, "IO error during exec of adb monitor", e);
             } catch (InterruptedException e) {
                 Log.i(TAG, "Adb monitor thread interrupted");
+            } catch (Throwable e) {
+                // The executor would keep it to itself
+                Log.e(TAG, "Adb monitor failed", e);
             }
         }
     }
