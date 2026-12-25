@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.7.0
+
+<!-- Release notes generated using configuration in .github/release.yml at f05b9c4618709dc1727aa5db4a3738e0f1c518fd -->
+
+### What's Changed
+* Ship the full Apache-2.0 text in LICENSE and move notices to NOTICE by @koral-- in https://github.com/DeviceFarmer/STFService.apk/pull/207
+* Bump gradle-wrapper from 9.9.1 to 9.9.2 by @dependabot[bot] in https://github.com/DeviceFarmer/STFService.apk/pull/208
+* Bump gradle-wrapper from 9.9.2 to 9.9.3 by @dependabot[bot] in https://github.com/DeviceFarmer/STFService.apk/pull/209
+* Report Bluetooth toggle failures and fix broadcast races by @koral-- in https://github.com/DeviceFarmer/STFService.apk/pull/210
+* Remove unused copy.sh, empty proguard rules and unstripped layoutlib.jar by @koral-- in https://github.com/DeviceFarmer/STFService.apk/pull/211
+* feat: target Android 15 (API 35) by @koral-- in https://github.com/DeviceFarmer/STFService.apk/pull/212
+* Bump gradle-wrapper from 9.9.3 to 9.9.4 by @dependabot[bot] in https://github.com/DeviceFarmer/STFService.apk/pull/215
+* Bump com.google.protobuf:protobuf-javalite from 4.36.2 to 4.37.0 by @dependabot[bot] in https://github.com/DeviceFarmer/STFService.apk/pull/214
+* Bump com.google.protobuf:protoc from 4.36.2 to 4.37.0 by @dependabot[bot] in https://github.com/DeviceFarmer/STFService.apk/pull/213
+* Answer a ringer mode change that is not allowed instead of dropping the connection by @koral-- in https://github.com/DeviceFarmer/STFService.apk/pull/216
+* chore: add GitHub Sponsors funding info by @koral-- in https://github.com/DeviceFarmer/STFService.apk/pull/217
+* Bump com.google.protobuf:protoc from 4.37.0 to 4.37.1 by @dependabot[bot] in https://github.com/DeviceFarmer/STFService.apk/pull/219
+* fix: report every finger of a touch gesture to Android by @koral-- in https://github.com/DeviceFarmer/STFService.apk/pull/221
+
+
+**Full Changelog**: https://github.com/DeviceFarmer/STFService.apk/compare/v2.6.0...v2.7.0
+
 ## 2.6.0
 
 <!-- Release notes generated using configuration in .github/release.yml at 86b70e5c3dbed08fc08498f0d57a77809c3c12b0 -->
