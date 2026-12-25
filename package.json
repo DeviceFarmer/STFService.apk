@@ -1,6 +1,6 @@
 {
   "name": "@devicefarmer/stfservice-prebuilt",
-  "version": "2.6.0",
+  "version": "3.0.0",
   "description": "Prebuilt STFService.apk and its wire protocol definition.",
   "keywords": [
     "stfservice"
