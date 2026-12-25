@@ -4,6 +4,10 @@
 
 <!-- Release notes generated using configuration in .github/release.yml at f05b9c4618709dc1727aa5db4a3738e0f1c518fd -->
 
+### Breaking change
+
+The app now targets Android 15, and Android 13 and later do not let such an app turn Bluetooth on or off. STF 3.11.0 and older do that through this app, so they need version 2 of this package. Later versions of STF use the shell instead.
+
 ### What's Changed
 * Ship the full Apache-2.0 text in LICENSE and move notices to NOTICE by @koral-- in https://github.com/DeviceFarmer/STFService.apk/pull/207
 * Bump gradle-wrapper from 9.9.1 to 9.9.2 by @dependabot[bot] in https://github.com/DeviceFarmer/STFService.apk/pull/208
