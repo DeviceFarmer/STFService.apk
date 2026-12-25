@@ -14,9 +14,14 @@ public class GetVersionResponder extends AbstractResponder {
 
     @Override
     public GeneratedMessageLite respond(Wire.Envelope envelope) {
-        return Wire.GetVersionResponse.newBuilder()
-                .setSuccess(true)
-                .setVersion(BuildConfig.VERSION_NAME)
+        return Wire.Envelope.newBuilder()
+                .setId(envelope.getId())
+                .setType(Wire.MessageType.GET_VERSION)
+                .setMessage(Wire.GetVersionResponse.newBuilder()
+                        .setSuccess(true)
+                        .setVersion(BuildConfig.VERSION_NAME)
+                        .build()
+                        .toByteString())
                 .build();
     }
 
