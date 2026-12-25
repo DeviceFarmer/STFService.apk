@@ -228,9 +228,20 @@ public class Service extends android.app.Service {
         Log.w(TAG, "Low memory");
     }
 
-    private void addMonitor(AbstractMonitor monitor) {
+    private void addMonitor(final AbstractMonitor monitor) {
         monitors.add(monitor);
-        executor.submit(monitor);
+        executor.submit(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    monitor.run();
+                }
+                catch (Throwable e) {
+                    // The executor would keep it to itself
+                    Log.e(TAG, monitor.getClass().getSimpleName() + " failed", e);
+                }
+            }
+        });
     }
 
     class Server extends Thread {
