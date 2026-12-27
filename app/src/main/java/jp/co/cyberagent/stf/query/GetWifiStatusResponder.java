@@ -24,8 +24,8 @@ public class GetWifiStatusResponder extends AbstractResponder {
                 .setId(envelope.getId())
                 .setType(Wire.MessageType.GET_WIFI_STATUS)
                 .setMessage(Wire.GetWifiStatusResponse.newBuilder()
-                        .setSuccess(true)
-                        .setStatus(wm.isWifiEnabled())
+                        .setSuccess(wm != null)
+                        .setStatus(wm != null && wm.isWifiEnabled())
                         .build()
                         .toByteString())
                 .build();

@@ -9,10 +9,12 @@ import com.google.protobuf.ByteString;
 
 import org.junit.Test;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -57,11 +59,120 @@ public class MessageWriterTest {
 
     @Test
     public void reportsAnUncheckedException() throws InterruptedException {
+        final RuntimeException error = new IllegalStateException();
         Failures failures = new Failures();
-        MessageWriter writer = new MessageWriter(new ByteArrayOutputStream(), failures);
+        MessageWriter writer = new MessageWriter(new OutputStream() {
+            @Override
+            public void write(int b) {
+                throw error;
+            }
+        }, failures);
 
-        writer.write(null);
-        assertTrue(failures.reported.poll(5, TimeUnit.SECONDS) instanceof NullPointerException);
+        writer.write(message());
+        assertSame(error, failures.reported.poll(5, TimeUnit.SECONDS));
+    }
+
+    /**
+     * A client that does not read until it is told to, or until the connection is closed.
+     */
+    private static class StalledOutput extends ByteArrayOutputStream {
+        private final CountDownLatch end = new CountDownLatch(1);
+        private volatile boolean closed = false;
+
+        void resume() {
+            end.countDown();
+        }
+
+        @Override
+        public void close() {
+            closed = true;
+            end.countDown();
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) {
+            try {
+                end.await();
+            }
+            catch (InterruptedException e) {
+                // Does not end a write to a socket either
+                write(b, off, len);
+                return;
+            }
+            if (closed) {
+                throw new IllegalStateException("closed");
+            }
+            super.write(b, off, len);
+        }
+    }
+
+    private static Wire.Envelope message(int id, int size) {
+        return Wire.Envelope.newBuilder()
+                .setId(id)
+                .setType(Wire.MessageType.GET_CLIPBOARD)
+                .setMessage(ByteString.copyFrom(new byte[size]))
+                .build();
+    }
+
+    @Test
+    public void failsOnceWhenTooManyMessagesWait() throws InterruptedException {
+        StalledOutput out = new StalledOutput();
+        Failures failures = new Failures();
+        MessageWriter writer = new MessageWriter(out, failures);
+
+        for (int i = 0; i < MessageWriter.MAX_PENDING_MESSAGES; ++i) {
+            writer.write(message());
+        }
+        assertNull(failures.reported.poll());
+
+        writer.write(message());
+        assertTrue(failures.reported.poll() instanceof IOException);
+
+        writer.write(message());
+        out.close();
+        assertNull(failures.reported.poll(200, TimeUnit.MILLISECONDS));
+    }
+
+    @Test
+    public void failsWhenTooManyBytesWait() {
+        Failures failures = new Failures();
+        MessageWriter writer = new MessageWriter(new StalledOutput(), failures);
+
+        writer.write(message(1, (int) MessageWriter.MAX_PENDING_BYTES));
+        assertNull(failures.reported.poll());
+
+        writer.write(message(2, 1));
+        assertTrue(failures.reported.poll() instanceof IOException);
+    }
+
+    @Test
+    public void writesEverythingInOrderToAClientThatReadsLate() throws Exception {
+        StalledOutput out = new StalledOutput();
+        Failures failures = new Failures();
+        MessageWriter writer = new MessageWriter(out, failures);
+        int id = 0;
+
+        // More than the limits in total, but never at once
+        for (int round = 0; round < 3; ++round) {
+            for (int i = 0; i < MessageWriter.MAX_PENDING_MESSAGES / 2; ++i) {
+                writer.write(message(++id, 1000));
+            }
+            out.resume();
+            int expected = 0;
+            for (int i = 1; i <= id; ++i) {
+                expected += message(i, 1000).getSerializedSize() + 2;
+            }
+            for (int i = 0; i < 5000 && out.size() < expected; ++i) {
+                Thread.sleep(1);
+            }
+        }
+
+        assertNull(failures.reported.poll());
+        ByteArrayInputStream in = new ByteArrayInputStream(out.toByteArray());
+        for (int i = 1; i <= id; ++i) {
+            assertEquals(i, Wire.Envelope.parseDelimitedFrom(in).getId());
+        }
+        assertEquals(0, in.available());
     }
 
     @Test

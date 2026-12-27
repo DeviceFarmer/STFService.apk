@@ -20,7 +20,9 @@ public class GetBluetoothStatusResponder extends AbstractResponder {
         Wire.GetBluetoothStatusRequest request =
                 Wire.GetBluetoothStatusRequest.parseFrom(envelope.getMessage());
 
-        Wire.GetBluetoothStatusResponse.Builder builder = Wire.GetBluetoothStatusResponse.newBuilder();
+        // The status is required, also in the answer of a device without Bluetooth
+        Wire.GetBluetoothStatusResponse.Builder builder = Wire.GetBluetoothStatusResponse.newBuilder()
+                .setStatus(false);
 
         if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2) {
             BluetoothManager bm = (BluetoothManager)context.getSystemService(Context.BLUETOOTH_SERVICE);
