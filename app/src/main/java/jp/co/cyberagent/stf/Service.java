@@ -197,7 +197,10 @@ public class Service extends android.app.Service {
                     addMonitor(new AirplaneModeMonitor(this, writers));
                     addMonitor(new BrowserPackageMonitor(this, writers));
 
-                    executor.submit(new Server(acceptor));
+                    // Not on the executor, as onDestroy() waits for what runs there: neither an
+                    // interrupt nor closing the socket ends a waiting accept(). The thread goes
+                    // away with the process.
+                    new Server(acceptor).start();
                     executor.submit(new AdbMonitor());
 
                     started = true;
