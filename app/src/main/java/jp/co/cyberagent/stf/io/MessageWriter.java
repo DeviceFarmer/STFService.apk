@@ -2,7 +2,6 @@ package jp.co.cyberagent.stf.io;
 
 import com.google.protobuf.GeneratedMessageLite;
 
-import java.io.IOException;
 import java.io.OutputStream;
 import java.util.Collections;
 import java.util.HashSet;
@@ -14,13 +13,22 @@ import java.util.concurrent.RejectedExecutionException;
 public class MessageWriter implements MessageWritable {
     private ExecutorService executor = Executors.newSingleThreadExecutor();
     private OutputStream out;
+    private FailureListener failureListener;
 
     public static interface Writable {
         public void write(final GeneratedMessageLite message);
     }
 
-    public MessageWriter(OutputStream out) {
+    public static interface FailureListener {
+        /**
+         * Nothing can be written any more. Called once, on the thread of the writer.
+         */
+        public void onWriteFailure(Throwable e);
+    }
+
+    public MessageWriter(OutputStream out, FailureListener failureListener) {
         this.out = out;
+        this.failureListener = failureListener;
     }
 
     public void write(final GeneratedMessageLite message) {
@@ -31,15 +39,17 @@ public class MessageWriter implements MessageWritable {
                     try {
                         message.writeDelimitedTo(out);
                     }
-                    catch (IOException e) {
-                        // The socket went away
+                    catch (Throwable e) {
+                        // Usually the socket went away. Whatever it was, a part of the message may
+                        // be written already, so nothing that follows would make sense.
                         executor.shutdownNow();
+                        failureListener.onWriteFailure(e);
                     }
                 }
             });
         }
         catch (RejectedExecutionException e) {
-            // The socket went away and the connection is not cleaned up yet. Thrown on,
+            // An earlier write failed and the connection is not cleaned up yet. Thrown on,
             // this would reach the monitor that is broadcasting the message.
         }
     }
