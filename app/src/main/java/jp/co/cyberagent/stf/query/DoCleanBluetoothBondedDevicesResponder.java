@@ -55,6 +55,10 @@ public class DoCleanBluetoothBondedDevicesResponder extends AbstractResponder {
             Log.w(TAG, "Failed to un-pair devices: " + exception.getMessage());
             return buildResponse(envelope, false);
         }
+        if (pairedDevices == null) {
+            Log.w(TAG, "Bluetooth did not list the paired devices");
+            return buildResponse(envelope, false);
+        }
 
         int successCount = 0;
         for (BluetoothDevice device : pairedDevices) {

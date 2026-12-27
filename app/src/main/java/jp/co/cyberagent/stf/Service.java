@@ -450,6 +450,15 @@ public class Service extends android.app.Service {
                     }
 
                     try {
+                        // Ends a write that hangs because the client does not read. Closing the
+                        // socket does not, and the client would not see the end either.
+                        socket.shutdownOutput();
+                    }
+                    catch (IOException e) {
+                        // Closed already
+                    }
+
+                    try {
                         socket.close();
                     }
                     catch (IOException e) {

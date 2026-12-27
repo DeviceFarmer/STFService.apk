@@ -32,6 +32,11 @@ public class GetPropertiesResponder extends AbstractResponder {
         TelephonyManager tm = (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);
 
         for (String name : request.getPropertiesList()) {
+            if (tm == null) {
+                Log.d(TAG, "No telephony on this device, so none of the properties");
+                break;
+            }
+
             String value = null;
             try {
                 switch (name) {
@@ -72,6 +77,9 @@ public class GetPropertiesResponder extends AbstractResponder {
                 }
             } catch (SecurityException e) {
                 Log.d(TAG, "Security exception trying to retrieve " + name);
+            } catch (UnsupportedOperationException e) {
+                // Since Android 15 on a device without telephony
+                Log.d(TAG, "The device does not support " + name);
             }
         }
 

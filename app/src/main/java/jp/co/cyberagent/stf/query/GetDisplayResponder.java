@@ -22,11 +22,14 @@ public class GetDisplayResponder extends AbstractResponder {
         Wire.GetDisplayRequest request =
                 Wire.GetDisplayRequest.parseFrom(envelope.getMessage());
 
+        Display display = null;
+
         if (Build.VERSION.SDK_INT >= 17) {
             DisplayManager dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
+            display = dm.getDisplay(request.getId());
+        }
 
-            Display display = dm.getDisplay(request.getId());
-
+        if (Build.VERSION.SDK_INT >= 17 && display != null) {
             DisplayMetrics real = new DisplayMetrics();
             display.getRealMetrics(real);
 
