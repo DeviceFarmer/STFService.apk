@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.0.1
+
+<!-- Release notes generated using configuration in .github/release.yml at 27e5b20faa44788d62667dcb554c8caf9f8100b0 -->
+
+### What's Changed
+* fix: report phone state changes by @koral-- in https://github.com/DeviceFarmer/STFService.apk/pull/224
+* fix: end the connection when writing to it fails by @koral-- in https://github.com/DeviceFarmer/STFService.apk/pull/225
+* fix: stop the service without waiting 10 seconds by @koral-- in https://github.com/DeviceFarmer/STFService.apk/pull/226
+* fix: answer or end requests that hang by @koral-- in https://github.com/DeviceFarmer/STFService.apk/pull/227
+* Bump com.google.protobuf:protobuf-javalite from 4.37.0 to 4.37.1 by @dependabot[bot] in https://github.com/DeviceFarmer/STFService.apk/pull/220
+
+
+**Full Changelog**: https://github.com/DeviceFarmer/STFService.apk/compare/v3.0.0...v3.0.1
+
 ## 3.0.0
 
 <!-- Release notes generated using configuration in .github/release.yml at f05b9c4618709dc1727aa5db4a3738e0f1c518fd -->
