@@ -2,15 +2,22 @@ package jp.co.cyberagent.stf.query;
 
 import android.content.ClipData;
 import android.content.Context;
-import android.os.Build;
+import android.util.Log;
 
 import com.google.protobuf.GeneratedMessageLite;
 import com.google.protobuf.InvalidProtocolBufferException;
+
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import jp.co.cyberagent.stf.Service;
 import jp.co.cyberagent.stf.proto.Wire;
 
 public class GetClipboardResponder extends AbstractResponder {
+    private static final String TAG = GetClipboardResponder.class.getSimpleName();
+
     public GetClipboardResponder(Context context) {
         super(context);
     }
@@ -22,7 +29,22 @@ public class GetClipboardResponder extends AbstractResponder {
 
         switch (request.getType()) {
             case TEXT:
-                CharSequence text = getClipboardText();
+                CharSequence text;
+
+                try {
+                    // A link to the content of another app is read from that app, and there is no
+                    // way to end that. The thread stays until the app answers or ends.
+                    FutureTask<CharSequence> task = new FutureTask<>(this::getClipboardText);
+                    new Thread(task, "Clipboard").start();
+                    text = task.get(APP_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                } catch (ExecutionException | TimeoutException e) {
+                    Log.w(TAG, "Unable to read the clipboard", e);
+                    return failure(envelope);
+                } catch (InterruptedException e) {
+                    // The connection is ending
+                    Thread.currentThread().interrupt();
+                    return failure(envelope);
+                }
 
                 if (text == null) {
                     return Wire.Envelope.newBuilder()
@@ -47,15 +69,19 @@ public class GetClipboardResponder extends AbstractResponder {
                                 .toByteString())
                         .build();
             default:
-                return Wire.Envelope.newBuilder()
-                        .setId(envelope.getId())
-                        .setType(Wire.MessageType.GET_CLIPBOARD)
-                        .setMessage(Wire.GetClipboardResponse.newBuilder()
-                            .setSuccess(false)
-                            .build()
-                            .toByteString())
-                        .build();
+                return failure(envelope);
         }
+    }
+
+    private static GeneratedMessageLite failure(Wire.Envelope envelope) {
+        return Wire.Envelope.newBuilder()
+                .setId(envelope.getId())
+                .setType(Wire.MessageType.GET_CLIPBOARD)
+                .setMessage(Wire.GetClipboardResponse.newBuilder()
+                    .setSuccess(false)
+                    .build()
+                    .toByteString())
+                .build();
     }
 
     @Override
