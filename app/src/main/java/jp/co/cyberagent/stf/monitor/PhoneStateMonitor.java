@@ -1,6 +1,9 @@
 package jp.co.cyberagent.stf.monitor;
 
 import android.content.Context;
+import android.os.Build;
+import android.telephony.AccessNetworkConstants;
+import android.telephony.NetworkRegistrationInfo;
 import android.telephony.PhoneStateListener;
 import android.telephony.ServiceState;
 import android.telephony.TelephonyManager;
@@ -24,6 +27,7 @@ public class PhoneStateMonitor extends AbstractMonitor {
 
     private final TelephonyManager tm;
     private Wire.PhoneStateEvent lastEvent = null;
+    private int lastNetworkType = 0;
 
     public PhoneStateMonitor(Context context, MessageWritable writer) {
         super(context, writer);
@@ -80,9 +84,13 @@ public class PhoneStateMonitor extends AbstractMonitor {
 
         Wire.PhoneStateEvent event = message.build();
 
-        // Android also calls for changes that are not part of the event, such as another cell
-        if (!event.equals(lastEvent)) {
+        int networkType = getNetworkType(state);
+
+        // Android also calls for changes that are not part of the event, such as another cell. The
+        // network type is not part of it either, but clients read it again when they get an event.
+        if (!event.equals(lastEvent) || networkType != lastNetworkType) {
             lastEvent = event;
+            lastNetworkType = networkType;
             report(writer, event);
         }
     }
@@ -112,6 +120,33 @@ public class PhoneStateMonitor extends AbstractMonitor {
         // Since Android 10 the state only names the operator to apps with access to the location.
         // The telephony manager gives the same name and needs no permission.
         return TextUtils.isEmpty(operator) ? tm.getNetworkOperatorName() : operator;
+    }
+
+    /**
+     * Only good for noticing a change, as the numbers differ between Android versions. The type in
+     * TelephonyManager needs a permission since Android 7, but the state has it for everyone.
+     */
+    private int getNetworkType(ServiceState state) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            for (NetworkRegistrationInfo info : state.getNetworkRegistrationInfoList()) {
+                if (info.getTransportType() == AccessNetworkConstants.TRANSPORT_TYPE_WWAN
+                        && (info.getDomain() & NetworkRegistrationInfo.DOMAIN_PS) != 0) {
+                    return info.getAccessNetworkTechnology();
+                }
+            }
+            return 0;
+        }
+
+        try {
+            // Hidden, and closed to this app since Android 12
+            int type = (Integer) ServiceState.class.getMethod("getRilDataRadioTechnology").invoke(state);
+            // LTE with carrier aggregation (19) comes and goes, and is reported as LTE (14) elsewhere
+            return type == 19 ? 14 : type;
+        }
+        catch (Exception e) {
+            // Android 4.2 and older do not have it
+            return 0;
+        }
     }
 
     private String stateLabel(int state) {
