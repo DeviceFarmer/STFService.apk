@@ -474,7 +474,8 @@ public class Service extends android.app.Service {
      * Monitors the adb state by checking /sys/class/android_usb/android0/state
      * <p>
      * If state is DISCONNECTED then IdentityActivity will be shown to allow easier identification
-     * of malfunctioning devices
+     * of malfunctioning devices. A device that was never connected over USB since the start, such as
+     * an emulator or one that uses adb over the network, is not malfunctioning.
      */
     private class AdbMonitor extends Thread {
         // If something goes wrong you have 30 seconds to kill the STFService
@@ -486,6 +487,7 @@ public class Service extends android.app.Service {
             Log.d(TAG, "Starting adb monitor thread");
             String lastUsbState = "";
             String lastAdbState = "";
+            boolean wasConnected = false;
             try {
                 while (!isInterrupted()) {
                     /**
@@ -535,8 +537,12 @@ public class Service extends android.app.Service {
                         boolean disconnected = lastUsbState.contains("DISCONNECTED");
                         boolean adbEnabled = lastAdbState.contains("adb");
                         if (disconnected || (!lastAdbState.equals("") && !adbEnabled)) {
-                            Log.d(TAG, "Start activity for STFService");
-                            getApplication().startActivity(new IdentityActivity.IntentBuilder().build(getApplication()));
+                            if (wasConnected) {
+                                Log.d(TAG, "Start activity for STFService");
+                                getApplication().startActivity(new IdentityActivity.IntentBuilder().build(getApplication()));
+                            }
+                        } else if (adbEnabled || !lastUsbState.equals("")) {
+                            wasConnected = true;
                         }
 
                         adbdStateReader.close();
