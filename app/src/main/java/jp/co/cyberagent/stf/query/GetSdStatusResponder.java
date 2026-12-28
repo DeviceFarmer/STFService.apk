@@ -52,7 +52,7 @@ public class GetSdStatusResponder extends AbstractResponder {
                     }
                 }
             } catch (FileNotFoundException e) {
-                throw new RuntimeException(e);
+                // Android mounts no SD card without it
             } finally {
                 if (scanner != null) {
                     scanner.close();
