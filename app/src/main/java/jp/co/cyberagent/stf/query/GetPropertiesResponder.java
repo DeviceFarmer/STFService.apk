@@ -63,7 +63,11 @@ public class GetPropertiesResponder extends AbstractResponder {
                         }
                         break;
                     case "network":
-                        value = NetworkUtil.getNetworkType(tm.getNetworkType());
+                        // Of the SIM used for data. Since Android 13 a permission that is granted
+                        // on install is enough for the newer method, but not for the older one.
+                        value = NetworkUtil.getNetworkType(
+                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                                        ? tm.getDataNetworkType() : tm.getNetworkType());
                         break;
                     default:
                         Log.d(TAG, "unknown property request");
