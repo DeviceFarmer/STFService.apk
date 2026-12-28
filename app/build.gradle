@@ -11,7 +11,7 @@ buildscript {
 }
 
 android {
-    compileSdk 36
+    compileSdk 37
 
     signingConfigs {
         debug {
