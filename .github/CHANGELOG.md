@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.1.0
+
+<!-- Release notes generated using configuration in .github/release.yml at beef397d20382715bff3643e14e8a0c829b5e1a8 -->
+
+### What's Changed
+* fix: answer clipboard and SD card requests that hang or fail by @koral-- in https://github.com/DeviceFarmer/STFService.apk/pull/232
+* chore: compile with Android 17 (API 37) by @koral-- in https://github.com/DeviceFarmer/STFService.apk/pull/229
+* feat: send the phone state again when the network type changes by @koral-- in https://github.com/DeviceFarmer/STFService.apk/pull/231
+* fix: don't cover devices without a USB connection with the identity screen by @koral-- in https://github.com/DeviceFarmer/STFService.apk/pull/230
+* feat: report the network type of the SIM used for data by @koral-- in https://github.com/DeviceFarmer/STFService.apk/pull/233
+
+
+**Full Changelog**: https://github.com/DeviceFarmer/STFService.apk/compare/v3.0.1...v3.1.0
+
 ## 3.0.1
 
 <!-- Release notes generated using configuration in .github/release.yml at 27e5b20faa44788d62667dcb554c8caf9f8100b0 -->
